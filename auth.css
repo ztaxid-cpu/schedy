@@ -1,0 +1,244 @@
+/* Account screens: sign in, register, recovery, administrator tools.
+   Reuses the app's colours, cards and buttons — no changes to existing pages. */
+
+body.auth-mode .sidebar {
+  display: none;
+}
+
+body.auth-mode .main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  width: 100%;
+  padding: 28px 20px;
+}
+
+body.auth-mode #view {
+  width: 100%;
+  max-width: 460px;
+}
+
+body.auth-mode .reminder {
+  display: none;
+}
+
+.auth-box {
+  background: #fff;
+  border: 1px solid #e4e7ec;
+  border-radius: 16px;
+  padding: 26px 26px 22px;
+  box-shadow: 0 18px 40px rgba(15, 26, 46, 0.1);
+}
+
+.auth-box h1 {
+  font-size: 20px;
+  margin: 10px 0 6px;
+}
+
+.auth-box .brand-mark {
+  display: block;
+}
+
+.auth-form {
+  margin-top: 14px;
+}
+
+.auth-form .lbl {
+  display: block;
+  margin-top: 14px;
+}
+
+.auth-form .input {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.auth-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.auth-actions .link {
+  margin-left: auto;
+  font-size: 13px;
+}
+
+.auth-alt {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: #475467;
+}
+
+.auth-error {
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+  color: #b42318;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  margin-top: 14px;
+}
+
+.auth-ok {
+  background: #ecfdf3;
+  border: 1px solid #abefc6;
+  color: #027a48;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  margin-top: 14px;
+}
+
+.warn-box {
+  background: #fffaeb;
+  border: 1px solid #fedf89;
+  color: #93370d;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+.code-block {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 19px;
+  letter-spacing: 2px;
+  background: #0f1a2e;
+  color: #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  text-align: center;
+  margin-top: 12px;
+  user-select: all;
+  word-break: break-word;
+}
+
+.auth-line {
+  font-size: 12px;
+  color: #cbd5e1;
+  padding: 0 4px 8px;
+  overflow-wrap: anywhere;
+}
+
+.auth-line strong {
+  color: #fff;
+}
+
+/* ------------------------------------------------------------- admin page -- */
+
+.admin-wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.admin-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 6px;
+}
+
+.admin-head h1 {
+  font-size: 22px;
+  margin: 0;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 14px;
+  background: #fff;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.admin-table th,
+.admin-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid #eef1f5;
+  vertical-align: middle;
+}
+
+.admin-table th {
+  color: #475467;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: #f9fafb;
+}
+
+.admin-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 1px 9px;
+  font-size: 11px;
+  border: 1px solid #d0d5dd;
+  color: #475467;
+  white-space: nowrap;
+}
+
+.badge.ok {
+  background: #ecfdf3;
+  border-color: #abefc6;
+  color: #027a48;
+}
+
+.badge.off {
+  background: #fef3f2;
+  border-color: #fecdca;
+  color: #b42318;
+}
+
+.admin-panel {
+  background: #fff;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 14px;
+  max-width: 520px;
+}
+
+body.auth-mode .admin-wrap {
+  max-width: 980px;
+}
+
+body.auth-mode #view:has(.admin-wrap) {
+  max-width: 980px;
+}
+
+@media (max-width: 700px) {
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table tr {
+    display: block;
+    padding: 10px 4px;
+    border-bottom: 1px solid #eef1f5;
+  }
+
+  .admin-table td {
+    display: block;
+    border: 0;
+    padding: 3px 10px;
+  }
+}

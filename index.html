@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Podio Lite — Items, Tasks &amp; Calls</title>
+    <meta name="description" content="Podio Lite: items with custom fields, tasks, and a call calendar." />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="auth.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark"></span>
+          <div>
+            <strong>Podio Lite</strong>
+            <small>Items · Tasks · Calls</small>
+          </div>
+        </div>
+        <nav class="nav" id="nav"></nav>
+        <div class="sidebar-foot">
+          <div id="account"></div>
+          <a class="side-btn" id="settings-link" data-route="/settings" href="./settings">⚙ Settings · Backup</a>
+          <span class="side-note">Saved in this browser. Export a backup now and then.</span>
+        </div>
+      </aside>
+      <main class="main">
+        <div id="reminder" class="reminder hidden"></div>
+        <div id="view" class="view"></div>
+      </main>
+    </div>
+
+    <div id="backdrop" class="backdrop hidden" aria-hidden="true">
+      <div class="modal" role="dialog" aria-modal="true" id="modal"></div>
+    </div>
+
+    <input type="file" id="file-input" class="hidden-file" accept=".json,.csv,application/json,text/csv" />
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="src/core.js"></script>
+    <script src="src/supabase-config.js"></script>
+    <script src="src/backend.js"></script>
+    <script src="src/store.js"></script>
+    <script src="src/router.js"></script>
+    <script src="src/ui.js"></script>
+    <script src="src/view-state.js"></script>
+    <script src="src/nav.js"></script>
+    <script src="src/reminder.js"></script>
+    <script src="src/task-ops.js"></script>
+    <script src="src/modals.js"></script>
+    <script src="src/backup.js"></script>
+    <script src="src/auth.js"></script>
+    <script src="src/views/items.js"></script>
+    <script src="src/views/tasks.js"></script>
+    <script src="src/views/calendar.js"></script>
+    <script src="src/views/agenda.js"></script>
+    <script src="src/views/settings.js"></script>
+    <script src="src/views/auth.js"></script>
+    <script src="src/views/not-found.js"></script>
+    <script src="src/actions.js"></script>
+    <script src="src/sync-supabase.js"></script>
+    <script src="src/main.js"></script>
+  </body>
+</html>
