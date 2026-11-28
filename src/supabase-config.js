@@ -3,7 +3,7 @@
    safe in a browser. The service_role key must never appear in this file. */
 (function (App) {
   App.supabaseConfig = {
-    url: '',
-    anonKey: ''
+    url: 'https://xbdpbaumxlfcpenqxiyj.supabase.co',
+    anonKey: 'sb_publishable_Ow28uIZsu8dRt_3ho2ScfQ_8n_fuy_k'
   };
 })(window.App);
