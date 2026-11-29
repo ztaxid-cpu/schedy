@@ -44,6 +44,9 @@
     document.body.classList.toggle('auth-mode', !!(gated && ACCOUNT_ROUTES[path]));
     renderAccount();
 
+    // Leaving /register resets the carousel so a fresh visit starts at step 1.
+    if (path !== '/register') V.registerSteps = null;
+
     // Signed out: only the account screens are reachable.
     if (gated && !ACCOUNT_ROUTES[path]) {
       V.returnTo = path;
