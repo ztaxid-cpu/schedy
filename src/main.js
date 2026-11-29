@@ -83,6 +83,8 @@
 
   function render() {
     var host = document.getElementById('view');
+    if (!host) return; // Safety catch
+    
     var path = App.router.currentPath();
     var found = App.router.match(path);
     var gated = App.backend.configured && !App.auth.signedIn();
@@ -103,18 +105,23 @@
       return;
     }
 
-    App.nav.render();
+    if (App.nav) App.nav.render();
 
     if (!found) {
-      host.innerHTML = App.views.notFound.html();
-      App.reminder.render();
+      if (App.views && App.views.notFound) host.innerHTML = App.views.notFound.html();
+      if (App.reminder) App.reminder.render();
       return;
     }
     if (found.route.view === 'items') V.space = found.route.space === 'all' ? 'all' : found.params.name;
     if (found.route.view === 'agenda') V.agendaDay = found.params.date || C.dateKey(new Date());
 
-    host.innerHTML = App.views[found.route.view].html();
-    App.reminder.render();
+    if (App.views && App.views[found.route.view]) {
+      host.innerHTML = App.views[found.route.view].html();
+    } else {
+      host.innerHTML = '<div class="empty-state"><strong>View missing</strong>Could not load the ' + found.route.view + ' view.</div>';
+    }
+    
+    if (App.reminder) App.reminder.render();
     if (App.glider) App.glider.move();
   }
 
@@ -123,17 +130,44 @@
   App.defaultSpaceName = function () { return App.store.defaultSpaceName(); };
 
   async function boot() {
-    await App.auth.boot();
-    if (App.backend.configured && App.auth.signedIn()) {
-      await App.sync.load();
-      App.chat.boot();
-    }
-    App.router.start(routes, function () { render(); });
-    App.reminder.tick();
-    setInterval(function () { App.reminder.tick(); }, 60000);
+    try {
+      // 1. Boot Auth
+      if (App.auth && typeof App.auth.boot === 'function') {
+        await App.auth.boot();
+      }
+      
+      // 2. Load Sync & Chat
+      if (App.backend && App.backend.configured && App.auth && App.auth.signedIn()) {
+        if (App.sync && typeof App.sync.load === 'function') {
+          await App.sync.load();
+        }
+        // Safely boot the chat
+        if (App.chat && typeof App.chat.boot === 'function') {
+          App.chat.boot();
+        }
+      }
 
-    var boot = document.getElementById('boot');
-    if (boot) setTimeout(function () { boot.classList.add('out'); setTimeout(function () { boot.remove(); }, 600); }, 250);
+      // 3. Start Router (This renders the page)
+      App.router.start(routes, function () { render(); });
+      
+      // 4. Start Reminders
+      if (App.reminder && typeof App.reminder.tick === 'function') {
+        App.reminder.tick();
+        setInterval(function () { App.reminder.tick(); }, 60000);
+      }
+
+    } catch (err) {
+      console.error("Boot sequence error:", err);
+    } finally {
+      // 5. ALWAYS hide the loading screen, no matter what happens above
+      var bootEl = document.getElementById('boot');
+      if (bootEl) {
+        setTimeout(function () { 
+          bootEl.classList.add('out'); 
+          setTimeout(function () { bootEl.remove(); }, 600); 
+        }, 250);
+      }
+    }
   }
 
   boot();
