@@ -245,41 +245,66 @@ body.auth-mode #view:has(.admin-wrap) {
 
 /* -------------------------------------------------- register carousel ------ */
 
-.auth-box.reg-box {
-  padding: 22px 20px 20px;
-  max-width: none;
+/* Full page, no card. */
+body.auth-mode:has(.reg-box) {
+  background: #FFFFFF;
+}
+
+body.auth-mode .main:has(.reg-box) {
+  padding: 0;
+  align-items: stretch;
 }
 
 body.auth-mode #view:has(.reg-box) {
-  max-width: 520px;
+  max-width: none;
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.reg-box {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 40px 0;
+  box-sizing: border-box;
+  font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 .reg-head {
   text-align: center;
-  margin: 10px 0 4px;
+  padding: 0 24px;
+  margin-bottom: 32px;
 }
 
 .reg-head h1 {
-  font-size: 26px;
-  margin: 0 0 2px;
-  letter-spacing: -0.01em;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.1;
+  margin: 0 0 8px;
+  color: #000;
 }
 
 .reg-head .muted {
-  font-size: 13px;
+  font-size: 16px;
+  color: #4D4D4D;
+  margin: 0;
 }
 
 .reg-viewport {
   position: relative;
-  height: 430px;
+  flex: 1;
   overflow: hidden;
-  margin: 14px -20px 0;
+  min-height: 0;
 }
 
 .reg-track {
   position: absolute;
   top: 0;
   left: 50%;
+  height: 100%;
   display: flex;
   gap: 12px;
   transition: transform 0.6s cubic-bezier(0.7, 0, 0.2, 1);
@@ -289,8 +314,8 @@ body.auth-mode #view:has(.reg-box) {
 .reg-tile {
   flex: none;
   box-sizing: border-box;
-  height: 430px;
-  padding: 22px;
+  height: 100%;
+  padding: 32px;
   border-radius: 28px;
   overflow: hidden;
   display: flex;
@@ -300,79 +325,73 @@ body.auth-mode #view:has(.reg-box) {
 .reg-tile-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  min-width: 268px;
+  gap: 20px;
+  height: 100%;
+  min-width: 270px;
   width: 100%;
 }
 
 .reg-tile-num {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.03em;
-  opacity: 0.85;
+  opacity: 0.9;
 }
 
 .reg-tile-title {
   margin: 0;
-  font-size: 30px;
-  line-height: 1.02;
+  font-size: 38px;
+  line-height: 1.05;
   font-weight: 700;
-  letter-spacing: -0.01em;
 }
 
 .reg-tile-sub {
   margin: 0;
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1.4;
 }
 
 .reg-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 6px;
+  gap: 8px;
+  margin-top: 10px;
 }
 
 .reg-label {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
 }
 
 .reg-input {
-  height: 46px;
+  height: 52px;
   box-sizing: border-box;
-  padding: 0 13px;
-  border-radius: 11px;
+  padding: 0 16px;
+  border-radius: 14px;
   border: 0;
-  background: #fff;
-  color: #000;
+  background: #FFFFFF;
+  color: #000000;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .reg-review {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
+  gap: 10px;
 }
 
 .reg-review-row {
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  font-size: 14px;
-  padding: 9px 11px;
-  background: rgba(255, 255, 255, 0.16);
-  border-radius: 9px;
-}
-
-.reg-review-row span {
-  opacity: 0.8;
+  font-size: 15px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
 }
 
 .reg-final-note {
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.45;
   opacity: 0.92;
 }
@@ -382,22 +401,23 @@ body.auth-mode #view:has(.reg-box) {
   display: flex;
   align-items: center;
   gap: 12px;
+  padding-bottom: 10px;
 }
 
 .reg-cta {
   flex: 1;
-  height: 50px;
+  height: 56px;
   border: 0;
-  border-radius: 13px;
+  border-radius: 16px;
   font: inherit;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 17px;
   cursor: pointer;
 }
 
 .reg-back {
-  height: 50px;
-  padding: 0 10px;
+  height: 56px;
+  padding: 0 16px;
   border: 0;
   background: transparent;
   font: inherit;
@@ -410,21 +430,22 @@ body.auth-mode #view:has(.reg-box) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 24px;
   height: 100%;
+  padding-top: 8px;
 }
 
 .reg-tile-idle-mark {
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
-  height: 26px;
+  height: 30px;
   display: flex;
   align-items: center;
 }
 
 .reg-tile-idle-title {
   writing-mode: vertical-rl;
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 700;
   white-space: nowrap;
 }
