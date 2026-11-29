@@ -1,4 +1,4 @@
-/* UI state that is not part of the saved data: current filters, calendar cursor. */
+/* UI state that is not saved: filters, calendar cursor, chat, theme. */
 (function (App) {
   'use strict';
 
@@ -13,6 +13,19 @@
     cursor: new Date(),
     calMode: 'month',
     calDay: '',
-    agendaDay: ''
+    agendaDay: '',
+
+    // chat
+    chatRoom: 'general',
+    chatDraft: '',
+    chatReplyTo: null,
+    chatBg: 'aurora',
+
+    // account screens
+    returnTo: '',
+    loginUsername: '',
+    registerValues: null,
+    newRecovery: null,
+    recover: null
   };
 })(window.App);
