@@ -1,67 +1,110 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Podio Lite — Items, Tasks &amp; Calls</title>
-    <meta name="description" content="Podio Lite: items with custom fields, tasks, and a call calendar." />
-    <link rel="stylesheet" href="styles.css" />
-    <link rel="stylesheet" href="auth.css" />
-  </head>
-  <body>
-    <div class="app">
-      <aside class="sidebar">
-        <div class="brand">
-          <span class="brand-mark"></span>
-          <div>
-            <strong>Podio Lite</strong>
-            <small>Items · Tasks · Calls</small>
-          </div>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Schedy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="auth.css" />
+</head>
+<body>
+<div id="boot" role="status" aria-live="polite">
+  <div class="bw">schedy<span>.</span></div>
+  <div class="bl"><i></i></div>
+  <div class="bt">Loading…</div>
+</div>
+
+<div class="wrap">
+  <header>
+    <div class="logo">schedy<span>.</span></div>
+    <div class="hn">
+      <span id="hnav" class="hn">
+        <button class="pill on" data-a="prev">Prev</button>
+        <b id="title"></b>
+        <button class="pill on" data-a="next">Next</button>
+        <button class="pill" data-a="today">Today</button>
+      </span>
+      <button class="pill" id="thmBtn" aria-label="Toggle theme">Light</button>
+      <button class="pill on" data-action="new-item">+ Item</button>
+      <button class="pill on" data-action="add-task">+ Task</button>
+      <div style="position:relative">
+        <button class="pill" id="pfBtn" aria-haspopup="true" aria-expanded="false">👤</button>
+        <div id="pfMenu" role="menu" hidden>
+          <div><b>Your profile</b><div class="mute" id="pfLine">Signed in to schedy</div></div>
+          <button data-action="logout" role="menuitem">Log out</button>
         </div>
-        <nav class="nav" id="nav"></nav>
-        <div class="sidebar-foot">
-          <div id="account"></div>
-          <a class="side-btn" id="settings-link" data-route="/settings" href="./settings">⚙ Settings · Backup</a>
-          <span class="side-note">Saved in this browser. Export a backup now and then.</span>
-        </div>
-      </aside>
-      <main class="main">
-        <div id="reminder" class="reminder hidden"></div>
-        <div id="view" class="view"></div>
-      </main>
+      </div>
     </div>
+  </header>
 
-    <div id="backdrop" class="backdrop hidden" aria-hidden="true">
-      <div class="modal" role="dialog" aria-modal="true" id="modal"></div>
+  <nav class="tabs" id="nav" aria-label="Sections"></nav>
+
+  <div class="layout">
+    <aside class="side">
+      <div class="card">
+        <h2>Tracker</h2>
+        <div class="mute" id="trTxt"></div>
+        <div class="bar"><i id="trBar"></i></div>
+        <b style="font-size:14px">Up next</b>
+        <div id="up" style="margin-top:12px"></div>
+      </div>
+      <div id="account"></div>
+    </aside>
+    <main id="main">
+      <div id="reminder" class="reminder hidden"></div>
+      <div id="view" class="view"></div>
+    </main>
+  </div>
+</div>
+
+<div id="backdrop" class="backdrop hidden" aria-hidden="true">
+  <div id="modal" class="modal" role="dialog" aria-modal="true"></div>
+</div>
+
+<input type="file" id="file-input" class="hidden-file" accept=".json,.csv,application/json,text/csv" />
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- Schedy landing overlay (mesh + auth iframes) -->
+<div id="land" style="position:fixed;inset:0;z-index:1000;background:#000;transition:opacity .4s" hidden>
+  <div class="sm-o"><div class="mesh" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="sm-n" id="lnav"><button data-action="land-close">✕ Close</button><button data-sw>Switch to register</button></div>
+    <div class="sm-c">
+      <iframe id="regf" title="Register" hidden></iframe>
+      <iframe id="logf" title="Log in" hidden></iframe>
     </div>
+  </div>
+</div>
 
-    <input type="file" id="file-input" class="hidden-file" accept=".json,.csv,application/json,text/csv" />
-
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-    <script src="src/core.js"></script>
-    <script src="src/supabase-config.js"></script>
-    <script src="src/backend.js"></script>
-    <script src="src/store.js"></script>
-    <script src="src/router.js"></script>
-    <script src="src/ui.js"></script>
-    <script src="src/view-state.js"></script>
-    <script src="src/nav.js"></script>
-    <script src="src/reminder.js"></script>
-    <script src="src/task-ops.js"></script>
-    <script src="src/modals.js"></script>
-    <script src="src/backup.js"></script>
-    <script src="src/auth.js"></script>
-    <script src="src/views/items.js"></script>
-    <script src="src/views/tasks.js"></script>
-    <script src="src/views/calendar.js"></script>
-    <script src="src/views/agenda.js"></script>
-    <script src="src/views/settings.js"></script>
-    <script src="src/views/auth.js"></script>
-    <script src="src/views/not-found.js"></script>
-    <script src="src/actions.js"></script>
-    <script src="src/sync-supabase.js"></script>
-    <script src="src/main.js"></script>
-  </body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="src/core.js"></script>
+<script src="src/supabase-config.js"></script>
+<script src="src/backend.js"></script>
+<script src="src/store.js"></script>
+<script src="src/router.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/view-state.js"></script>
+<script src="src/theme.js"></script>
+<script src="src/glider.js"></script>
+<script src="src/nav.js"></script>
+<script src="src/reminder.js"></script>
+<script src="src/task-ops.js"></script>
+<script src="src/modals.js"></script>
+<script src="src/backup.js"></script>
+<script src="src/auth.js"></script>
+<script src="src/chat.js"></script>
+<script src="src/landing.js"></script>
+<script src="src/views/items.js"></script>
+<script src="src/views/tasks.js"></script>
+<script src="src/views/calendar.js"></script>
+<script src="src/views/agenda.js"></script>
+<script src="src/views/settings.js"></script>
+<script src="src/views/chat.js"></script>
+<script src="src/views/auth.js"></script>
+<script src="src/views/not-found.js"></script>
+<script src="src/actions.js"></script>
+<script src="src/sync-supabase.js"></script>
+<script src="src/main.js"></script>
+</body>
 </html>
