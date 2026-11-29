@@ -21,7 +21,16 @@ export async function hit(supabase: SupabaseClient, bucket: string, limit: Limit
     p_bucket: bucket,
     p_window_seconds: limit.windowSeconds
   });
-  if (error) throw new Error('rate limit unavailable');
+  if (error) {
+    console.error('bump_attempt RPC failed:', {
+      message: error.message,
+      code: error.code,
+      details: error.details,
+      hint: error.hint
+    });
+
+    throw new Error('rate limit unavailable');
+  }
   return Number(data) || 0;
 }
 
