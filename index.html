@@ -92,19 +92,416 @@
 <script src="src/task-ops.js"></script>
 <script src="src/modals.js"></script>
 <script src="src/backup.js"></script>
-<script src="src/auth.js"></script>
-<script src="src/chat.js"></script>
 <script src="src/landing.js"></script>
+
+<!-- VIEWS -->
 <script src="src/views/items.js"></script>
 <script src="src/views/tasks.js"></script>
 <script src="src/views/calendar.js"></script>
 <script src="src/views/agenda.js"></script>
 <script src="src/views/settings.js"></script>
-<script src="src/views/chat.js"></script>
 <script src="src/views/auth.js"></script>
 <script src="src/views/not-found.js"></script>
+
 <script src="src/actions.js"></script>
 <script src="src/sync-supabase.js"></script>
-<script src="src/main.js"></script>
+
+<!-- INLINE AUTH.JS -->
+<script>
+(function (App) {
+  'use strict';
+  var B = App.backend;
+  function profileFromUser(user) {
+    return user ? { user_id: user.id, username: user.username, full_name: user.fullName, role: user.role, must_change_password: !!user.mustChangePassword } : null;
+  }
+  var auth = {
+    ready: false, session: null, profile: null,
+    signedIn: function () { return !!(B.configured && auth.session); },
+    isAdmin: function () { return !!(auth.profile && auth.profile.role === 'admin'); },
+    displayName: function () {
+      if (auth.profile && auth.profile.full_name) return auth.profile.full_name;
+      if (auth.profile && auth.profile.username) return auth.profile.username;
+      return '';
+    },
+    boot: async function () {
+      if (!B.configured) { auth.ready = true; return; }
+      try {
+        var current = await B.client.auth.getSession();
+        auth.session = (current.data && current.data.session) || null;
+        if (auth.session) await auth.refreshProfile();
+        B.client.auth.onAuthStateChange(function (event, session) {
+          auth.session = session || null;
+          if (!session) auth.profile = null;
+        });
+      } catch (err) { auth.session = null; auth.profile = null; }
+      auth.ready = true;
+    },
+    refreshProfile: async function () {
+      if (!auth.session) { auth.profile = null; return null; }
+      var res = await B.client.from('profiles').select('user_id, username, full_name, role, disabled, must_change_password').eq('user_id', auth.session.user.id).single();
+      auth.profile = res.error ? null : res.data;
+      return auth.profile;
+    },
+    setSession: async function (session) {
+      if (!session) { auth.session = null; return null; }
+      var applied = await B.client.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
+      auth.session = (applied.data && applied.data.session) || null;
+      return auth.session;
+    },
+    signIn: async function (username, password) {
+      var out = await B.call('auth-login', { username: username, password: password });
+      await auth.setSession(out.session);
+      auth.profile = profileFromUser(out.user) || (await auth.refreshProfile());
+      return out;
+    },
+    register: async function (payload) {
+      var out = await B.call('auth-register', payload);
+      await auth.setSession(out.session);
+      auth.profile = profileFromUser(out.user) || (await auth.refreshProfile());
+      return out;
+    },
+    recoverStart: function (username, recoveryCode) { return B.call('auth-recover-start', { username: username, recoveryCode: recoveryCode }); },
+    recoverFinish: async function (ticket, password, passwordConfirm) {
+      var out = await B.call('auth-recover-finish', { ticket: ticket, password: password, passwordConfirm: passwordConfirm });
+      if (out.session) await auth.setSession(out.session);
+      if (out.user) auth.profile = profileFromUser(out.user) || (await auth.refreshProfile());
+      return out;
+    },
+    changePassword: function (currentPassword, password, passwordConfirm) {
+      return B.call('auth-change-password', { currentPassword: currentPassword, password: password, passwordConfirm: passwordConfirm });
+    },
+    logout: async function () {
+      try { if (B.client) await B.client.auth.signOut(); } catch (err) {}
+      auth.session = null; auth.profile = null;
+      if (App.store && App.store.reset) App.store.reset();
+    }
+  };
+  App.auth = auth;
+})(window.App);
+</script>
+
+<!-- INLINE CHAT.JS -->
+<script>
+(function (App) {
+  'use strict';
+  var C = App.core, B = App.backend;
+  var channel = null;
+  var messages = [];
+  var ready = false;
+  var listeners = [];
+
+  function emit() { listeners.forEach(function (fn) { try { fn(messages); } catch (e) {} }); }
+  function subscribe(fn) { listeners.push(fn); }
+
+  async function load(room) {
+    if (!B.configured || !App.auth.signedIn()) return [];
+    var r = await B.client.from('chat_messages').select('id, room, author_id, author_name, body, reply_to, poll, reactions, created_at').eq('room', room || 'general').order('created_at', { ascending: true }).limit(300);
+    messages = r.error ? [] : (r.data || []);
+    ready = true; emit(); return messages;
+  }
+
+  function connect(room) {
+    if (!B.configured || !App.auth.signedIn()) return;
+    if (channel) B.client.removeChannel(channel);
+    var name = room || 'general';
+    channel = B.client.channel('chat:' + name).on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages', filter: 'room=eq.' + name }, function (payload) {
+      if (payload.eventType === 'INSERT') {
+        if (!messages.some(function (m) { return m.id === payload.new.id; })) messages.push(payload.new);
+      } else if (payload.eventType === 'UPDATE') {
+        messages = messages.map(function (m) { return m.id === payload.new.id ? payload.new : m; });
+      } else if (payload.eventType === 'DELETE') {
+        messages = messages.filter(function (m) { return m.id !== payload.old.id; });
+      }
+      emit();
+    }).subscribe();
+  }
+
+  async function send(body, opts) {
+    opts = opts || {};
+    var profile = App.auth.profile || {};
+    var row = {
+      room: opts.room || App.viewState.chatRoom || 'general',
+      author_id: (App.auth.session && App.auth.session.user.id) || null,
+      author_name: App.auth.displayName() || profile.username || 'Someone',
+      body: String(body || '').slice(0, 4000),
+      reply_to: opts.replyTo || null,
+      poll: opts.poll || null
+    };
+    if (!row.body.trim()) return null;
+    var r = await B.client.from('chat_messages').insert(row).select().single();
+    if (r.error) { App.ui.toast(r.error.message || 'Could not send.'); return null; }
+    return r.data;
+  }
+
+  async function react(id, emoji) {
+    var me = App.auth.session && App.auth.session.user.id;
+    if (!me) return;
+    var found = messages.filter(function (m) { return m.id === id; })[0];
+    if (!found) return;
+    var reactions = Object.assign({}, found.reactions || {});
+    var list = (reactions[emoji] || []).slice();
+    var i = list.indexOf(me);
+    if (i === -1) list.push(me); else list.splice(i, 1);
+    if (list.length) reactions[emoji] = list; else delete reactions[emoji];
+    var r = await B.client.from('chat_messages').update({ reactions: reactions }).eq('id', id);
+    if (r.error) App.ui.toast('Could not react.');
+  }
+
+  async function vote(id, optionId) {
+    var me = App.auth.session && App.auth.session.user.id;
+    if (!me) return;
+    var found = messages.filter(function (m) { return m.id === id; })[0];
+    if (!found || !found.poll) return;
+    var poll = JSON.parse(JSON.stringify(found.poll));
+    poll.options.forEach(function (o) {
+      o.votes = (o.votes || []).filter(function (v) { return v !== me; });
+      if (o.id === optionId) o.votes.push(me);
+    });
+    var r = await B.client.from('chat_messages').update({ poll: poll }).eq('id', id);
+    if (r.error) App.ui.toast('Could not vote.');
+  }
+
+  async function boot() {
+    if (!B.configured || !App.auth.signedIn()) return;
+    await load(App.viewState.chatRoom);
+    connect(App.viewState.chatRoom);
+  }
+
+  App.chat = { boot: boot, load: load, connect: connect, send: send, react: react, vote: vote, subscribe: subscribe, get messages() { return messages; }, get ready() { return ready; } };
+})(window.App);
+</script>
+
+<!-- INLINE VIEWS/CHAT.JS -->
+<script>
+(function (App) {
+  'use strict';
+  var C = App.core;
+  var EMOJI = ['👍', '🔥', '❤️', '😄', '🎉'];
+  function timeLabel(iso) { var d = new Date(iso); return C.fmtTime(d); }
+  
+  function pollHTML(m) {
+    if (!m.poll) return '';
+    var me = App.auth.session && App.auth.session.user.id;
+    var total = 0;
+    m.poll.options.forEach(function (o) { total += (o.votes || []).length; });
+    return m.poll.options.map(function (o) {
+      var votes = (o.votes || []).length;
+      var pct = total ? Math.round((votes / total) * 100) : 0;
+      var on = me && (o.votes || []).indexOf(me) !== -1;
+      return '<button class="pollo' + (on ? ' on' : '') + '" data-action="chat-vote" data-id="' + C.esc(m.id) + '" data-option="' + C.esc(o.id) + '">' +
+        '<i style="width:' + pct + '%"></i><span>' + C.esc(o.text) + '</span><b>' + pct + '%</b></button>';
+    }).join('');
+  }
+
+  function msgHTML(m) {
+    var me = App.auth.session && App.auth.session.user.id;
+    var mine = me && m.author_id === me;
+    var quoted = m.reply_to ? (App.chat.messages.filter(function (x) { return x.id === m.reply_to; })[0]) : null;
+    var reactions = m.reactions || {};
+    var keys = Object.keys(reactions);
+
+    return '<div class="msg' + (mine ? ' me' : '') + '" id="m-' + C.esc(m.id) + '">' +
+      '<small>' + C.esc(m.author_name || 'Someone') + ' · ' + C.esc(timeLabel(m.created_at)) + '</small>' +
+      (quoted ? '<div class="quote">' + C.esc((quoted.body || '').slice(0, 80)) + '</div>' : '') +
+      '<div class="mb">' + C.esc(m.body) + '</div>' +
+      pollHTML(m) +
+      '<div class="mact">' +
+      EMOJI.map(function (e) {
+        var on = me && (reactions[e] || []).indexOf(me) !== -1;
+        var n = (reactions[e] || []).length;
+        return '<button class="rx' + (on ? ' on' : '') + '" data-action="chat-react" data-id="' + C.esc(m.id) + '" data-emoji="' + e + '">' + e + (n ? ' ' + n : '') + '</button>';
+      }).join('') +
+      '<button class="rx" data-action="chat-reply" data-id="' + C.esc(m.id) + '" title="Quote">↩</button>' +
+      '</div></div>';
+  }
+
+  function html() {
+    var bg = App.viewState.chatBg || 'aurora';
+    var replyTo = App.viewState.chatReplyTo;
+    var quoted = replyTo ? App.chat.messages.filter(function (m) { return m.id === replyTo; })[0] : null;
+
+    return '<div class="page-head"><div><h1>Chat</h1>' +
+      '<p class="muted">Realtime — everyone signed in sees new messages immediately.</p></div>' +
+      '<div class="sw">' +
+      ['aurora', 'spotlight', 'glass', 'brutal', 'doodles', 'dots', 'grain'].map(function (b) {
+        return '<button data-action="chat-bg" data-bg="' + b + '" class="' + (bg === b ? 'sel' : '') + '" title="' + b + '"></button>';
+      }).join('') +
+      '</div></div>' +
+      '<div class="cwrap ' + (bg === 'brutal' || bg === 'doodles' || bg === 'dots' || bg === 'grain' ? '' : 'dk') + '" data-bg="' + bg + '">' +
+      '<div class="cbg"><i></i><i></i><i></i></div>' +
+      '<div id="cmsgs">' +
+      (App.chat.messages.length ? App.chat.messages.map(msgHTML).join('') : '<p class="mute">No messages yet — say hello.</p>') +
+      '</div></div>' +
+      (quoted ? '<div class="quote">Replying to: ' + C.esc((quoted.body || '').slice(0, 90)) + ' <button class="x" data-action="chat-cancel-reply">cancel</button></div>' : '') +
+      '<div class="tb">' +
+      '<input id="chat-input" class="input" placeholder="Write a message…" style="flex:1" value="' + C.esc(App.viewState.chatDraft || '') + '" />' +
+      '<button class="pill on" data-action="chat-send">Send</button>' +
+      '<button class="pill" data-action="chat-poll">Poll</button>' +
+      '</div>';
+  }
+
+  function render() {
+    var host = document.getElementById('view');
+    if (host && App.router.currentPath() === '/chat') host.innerHTML = html();
+  }
+
+  function openPoll() {
+    var q = prompt('Poll question?'); if (!q) return;
+    var raw = prompt('Options (comma separated):'); if (!raw) return;
+    var opts = raw.split(',').map(function (s) { return s.trim(); }).filter(Boolean).map(function (text) { return { id: C.uid(), text: text, votes: [] }; });
+    App.chat.send(q + ' — vote below', { poll: { question: q, options: opts } });
+  }
+
+  App.views = App.views || {};
+  App.views.chat = { html: html, render: render, openPoll: openPoll };
+})(window.App);
+</script>
+
+<!-- INLINE MAIN.JS -->
+<script>
+(function (App) {
+  'use strict';
+  var C = App.core, V = App.viewState;
+  var routes = [
+    { path: '/', view: 'items', space: 'all' },
+    { path: '/spaces/:name', view: 'items', param: 'name' },
+    { path: '/tasks', view: 'tasks' },
+    { path: '/calendar', view: 'calendar' },
+    { path: '/agenda', view: 'agenda' },
+    { path: '/agenda/:date', view: 'agenda', param: 'date' },
+    { path: '/chat', view: 'chat' },
+    { path: '/settings', view: 'settings' },
+    { path: '/login', view: 'login' },
+    { path: '/register', view: 'register' },
+    { path: '/recover', view: 'recover' },
+    { path: '/admin', view: 'admin' }
+  ];
+  var ACCOUNT_ROUTES = { '/login': 1, '/register': 1, '/recover': 1 };
+
+  function renderAccount() {
+    var host = document.getElementById('account');
+    if (!host) return;
+    if (!App.backend.configured || !App.auth.signedIn()) {
+      host.innerHTML = '<button class="pill" data-action="land-open-login">Sign in</button>';
+      return;
+    }
+    host.innerHTML =
+      '<div class="auth-line">Signed in as <strong>' + C.esc(App.auth.displayName()) + '</strong></div>' +
+      '<button class="side-btn" data-action="logout">Sign out</button>';
+    var line = document.getElementById('pfLine');
+    if (line) line.textContent = App.auth.displayName() || 'Signed in to schedy';
+  }
+
+  function tracker() {
+    var state = App.store.state;
+    var open = state.tasks.filter(function (t) { return !t.done; });
+    var total = state.tasks.length;
+    var pct = total ? Math.round(((total - open.length) / total) * 100) : 0;
+    var txt = document.getElementById('trTxt');
+    var bar = document.getElementById('trBar');
+    var up = document.getElementById('up');
+    if (txt) txt.textContent = (total - open.length) + ' of ' + total + ' tasks done';
+    if (bar) bar.style.width = pct + '%';
+    if (up) {
+      var next = open.filter(function (t) { return t.due; }).sort(function (a, b) { return C.parseLocal(a.due) - C.parseLocal(b.due); }).slice(0, 4);
+      up.innerHTML = next.length ? next.map(function (t) {
+            return '<div class="up" data-action="edit-task" data-id="' + C.esc(t.id) + '">' +
+              '<span class="st" style="background:' + (t.priority === 'high' ? '#ff1a1a' : '#4b2de8') + '"></span>' +
+              '<div><b>' + C.esc(t.title) + '</b><span class="mute">' + C.esc(C.fmtDateTime(t.due)) + '</span></div></div>';
+          }).join('') : '<p class="mute">Nothing scheduled.</p>';
+    }
+  }
+
+  function header() {
+    var path = App.router.currentPath();
+    var title = document.getElementById('title');
+    if (!title) return;
+    if (path === '/') title.textContent = 'All items';
+    else if (path.indexOf('/spaces/') === 0) title.textContent = decodeURIComponent(path.slice(8));
+    else if (path === '/tasks') title.textContent = 'Tasks';
+    else if (path === '/calendar') {
+      title.textContent = App.viewState.calMode === 'week'
+        ? 'Week of ' + C.fmtDayShort(C.dateKey(C.startOfWeek(App.viewState.cursor)))
+        : C.MONTHS[App.viewState.cursor.getMonth()] + ' ' + App.viewState.cursor.getFullYear();
+    } else if (path.indexOf('/agenda') === 0) title.textContent = 'Agenda · ' + C.keyLabel(App.viewState.agendaDay || C.dateKey(new Date()));
+    else if (path === '/chat') title.textContent = 'Chat';
+    else if (path === '/settings') title.textContent = 'Settings';
+    else if (path === '/admin') title.textContent = 'Accounts';
+    else title.textContent = '';
+    var hn = document.getElementById('hnav');
+    if (hn) hn.style.display = path === '/calendar' ? '' : 'none';
+  }
+
+  function render() {
+    var host = document.getElementById('view');
+    if (!host) return;
+    var path = App.router.currentPath();
+    var found = App.router.match(path);
+    var gated = App.backend.configured && !App.auth.signedIn();
+
+    document.body.classList.toggle('auth-mode', !!(gated && ACCOUNT_ROUTES[path]));
+    renderAccount();
+    tracker();
+    header();
+
+    if (gated && !ACCOUNT_ROUTES[path]) {
+      V.returnTo = path;
+      App.router.navigate('/login', { replace: true });
+      return;
+    }
+    var codeOnScreen = (V.newRecovery && V.newRecovery.code) || (V.recover && V.recover.code);
+    if (App.backend.configured && App.auth.signedIn() && ACCOUNT_ROUTES[path] && !codeOnScreen) {
+      App.router.navigate('/', { replace: true });
+      return;
+    }
+    if (App.nav) App.nav.render();
+    if (!found) {
+      if (App.views && App.views.notFound) host.innerHTML = App.views.notFound.html();
+      if (App.reminder) App.reminder.render();
+      return;
+    }
+    if (found.route.view === 'items') V.space = found.route.space === 'all' ? 'all' : found.params.name;
+    if (found.route.view === 'agenda') V.agendaDay = found.params.date || C.dateKey(new Date());
+
+    if (App.views && App.views[found.route.view]) {
+      host.innerHTML = App.views[found.route.view].html();
+    } else {
+      host.innerHTML = '<div class="empty-state"><strong>View missing</strong>Could not load ' + found.route.view + ' view.</div>';
+    }
+    if (App.reminder) App.reminder.render();
+    if (App.glider) App.glider.move();
+  }
+
+  App.render = render;
+  App.navigate = function (p, o) { App.router.navigate(p, o); };
+  App.defaultSpaceName = function () { return App.store.defaultSpaceName(); };
+
+  async function boot() {
+    try {
+      if (App.auth && typeof App.auth.boot === 'function') await App.auth.boot();
+      if (App.backend && App.backend.configured && App.auth && App.auth.signedIn()) {
+        if (App.sync && typeof App.sync.load === 'function') await App.sync.load();
+        if (App.chat && typeof App.chat.boot === 'function') App.chat.boot();
+      }
+      App.router.start(routes, function () { render(); });
+      if (App.reminder && typeof App.reminder.tick === 'function') {
+        App.reminder.tick();
+        setInterval(function () { App.reminder.tick(); }, 60000);
+      }
+    } catch (err) {
+      console.error("Boot sequence error:", err);
+    } finally {
+      var bootEl = document.getElementById('boot');
+      if (bootEl) {
+        setTimeout(function () { 
+          bootEl.classList.add('out'); 
+          setTimeout(function () { bootEl.remove(); }, 600); 
+        }, 250);
+      }
+    }
+  }
+  boot();
+})(window.App);
+</script>
 </body>
 </html>
