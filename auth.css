@@ -242,3 +242,203 @@ body.auth-mode #view:has(.admin-wrap) {
     padding: 3px 10px;
   }
 }
+
+/* -------------------------------------------------- register carousel ------ */
+
+.auth-box.reg-box {
+  padding: 22px 20px 20px;
+  max-width: none;
+}
+
+body.auth-mode #view:has(.reg-box) {
+  max-width: 520px;
+}
+
+.reg-head {
+  text-align: center;
+  margin: 10px 0 4px;
+}
+
+.reg-head h1 {
+  font-size: 26px;
+  margin: 0 0 2px;
+  letter-spacing: -0.01em;
+}
+
+.reg-head .muted {
+  font-size: 13px;
+}
+
+.reg-viewport {
+  position: relative;
+  height: 430px;
+  overflow: hidden;
+  margin: 14px -20px 0;
+}
+
+.reg-track {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  gap: 12px;
+  transition: transform 0.6s cubic-bezier(0.7, 0, 0.2, 1);
+  will-change: transform;
+}
+
+.reg-tile {
+  flex: none;
+  box-sizing: border-box;
+  height: 430px;
+  padding: 22px;
+  border-radius: 28px;
+  overflow: hidden;
+  display: flex;
+  transition: width 0.6s cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+.reg-tile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 268px;
+  width: 100%;
+}
+
+.reg-tile-num {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  opacity: 0.85;
+}
+
+.reg-tile-title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.02;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.reg-tile-sub {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.reg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.reg-label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.reg-input {
+  height: 46px;
+  box-sizing: border-box;
+  padding: 0 13px;
+  border-radius: 11px;
+  border: 0;
+  background: #fff;
+  color: #000;
+  font: inherit;
+  font-size: 15px;
+}
+
+.reg-review {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.reg-review-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  padding: 9px 11px;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9px;
+}
+
+.reg-review-row span {
+  opacity: 0.8;
+}
+
+.reg-final-note {
+  font-size: 14px;
+  line-height: 1.45;
+  opacity: 0.92;
+}
+
+.reg-tile-actions {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.reg-cta {
+  flex: 1;
+  height: 50px;
+  border: 0;
+  border-radius: 13px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.reg-back {
+  height: 50px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.reg-tile-idle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  height: 100%;
+}
+
+.reg-tile-idle-mark {
+  font-size: 20px;
+  font-weight: 700;
+  height: 26px;
+  display: flex;
+  align-items: center;
+}
+
+.reg-tile-idle-title {
+  writing-mode: vertical-rl;
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.reg-cta:focus-visible,
+.reg-back:focus-visible,
+.reg-input:focus {
+  outline: 3px solid #087BFF;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reg-track,
+  .reg-tile {
+    transition: none !important;
+  }
+}
