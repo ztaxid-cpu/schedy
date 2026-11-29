@@ -73,7 +73,9 @@
       var out = await App.auth.register(values);
       busy(form, false);
       V.registerValues = null;
+      V.registerSteps = null;
       V.newRecovery = { code: out.recoveryCode, notice: out.notice || 'This code is shown only once.' };
+      App.render();
       await App.sync.start();
     } catch (err) {
       busy(form, false);
@@ -459,6 +461,7 @@
         App.auth.logout().then(function () {
           V.newRecovery = null;
           V.recover = null;
+          V.registerSteps = null;
           location.reload();
         });
         break;
@@ -481,6 +484,7 @@
       case 'code-saved':
         V.newRecovery = null;
         V.recover = null;
+        V.registerSteps = null;
         if (App.auth.signedIn()) App.router.navigate('/');
         else App.router.navigate('/login');
         break;
@@ -534,6 +538,20 @@
       case 'admin-cancel':
         App.views.admin.panel = null;
         App.render();
+        break;
+
+      case 'register-next': {
+        var regForm = document.getElementById('register-form');
+        if (regForm) App.views.register.next(regForm);
+        break;
+      }
+
+      case 'register-back':
+        App.views.register.back();
+        break;
+
+      case 'register-restart':
+        App.views.register.restart();
         break;
 
       case 'undo':
