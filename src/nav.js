@@ -1,49 +1,34 @@
-/* Sidebar: space list plus the app's pages, all as real links. */
+/* Schedy tabs: spaces + pages + chat. */
 (function (App) {
   'use strict';
 
-  var C = App.core;
-  var R = App.router;
+  var C = App.core, R = App.router;
 
-  function link(path, label, count, icon, extraClass) {
-    var path2 = R.currentPath();
-    var active = path === '/'
-      ? path2 === '/'
-      : path2 === path || path2.indexOf(path + '/') === 0;
-
-    return (
-      '<a class="nav-btn' + (extraClass || '') + (active ? ' active' : '') + '"' +
-      ' href="' + C.esc(R.href(path)) + '" data-route="' + C.esc(path) + '">' +
-      '<span class="nav-ico">' + icon + '</span>' +
-      '<span class="nav-label">' + C.esc(label) + '</span>' +
-      (count === '' ? '' : '<span class="nav-count">' + count + '</span>') +
-      '</a>'
-    );
+  function link(path, label, active) {
+    return '<a class="pill' + (active ? ' on' : '') + '" href="' + C.esc(R.href(path)) +
+      '" data-route="' + C.esc(path) + '">' + C.esc(label) + '</a>';
   }
 
   function render() {
     var state = App.store.state;
     var path = R.currentPath();
-    var html = link('/', 'All items', state.items.length, '▦');
+    var html = '';
 
-    html += '<div class="nav-sep"><span class="lbl">Spaces</span></div>';
+    html += link('/', 'All items', path === '/');
     state.spaces.forEach(function (space) {
-      var count = state.items.filter(function (i) { return i.space === space.name; }).length;
-      html += link('/spaces/' + encodeURIComponent(space.name), space.name, count, '▸');
+      var p = '/spaces/' + encodeURIComponent(space.name);
+      html += link(p, space.name, path === p);
     });
 
-    html += '<div class="nav-sep"></div>';
-    html += link('/tasks', 'Tasks', App.store.openTaskCount(), '✓');
-    html += link('/calendar', 'Calendar', '', '▤');
-    html += link('/agenda', 'Day agenda', '', '☰');
-    html += link('/settings', 'Settings & backup', '', '⚙');
-
-    if (path === '/' && App.viewState.space !== 'all') html = html; // space is chosen by the route
+    html += link('/tasks', 'Tasks', path === '/tasks');
+    html += link('/calendar', 'Calendar', path === '/calendar');
+    html += link('/agenda', 'Agenda', path.indexOf('/agenda') === 0);
+    html += link('/chat', 'Chat', path === '/chat');
+    html += '<span class="push"></span>';
+    html += link('/settings', 'Settings', path === '/settings');
 
     document.getElementById('nav').innerHTML = html;
-
-    var settingsLink = document.getElementById('settings-link');
-    if (settingsLink) settingsLink.setAttribute('href', R.href('/settings'));
+    if (App.glider) App.glider.move();
   }
 
   App.nav = { render: render };
