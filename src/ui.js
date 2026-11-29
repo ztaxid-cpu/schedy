@@ -1,23 +1,17 @@
-/* Toasts (with undo) and the modal shell. */
+/* Toasts (with undo) and the modal shell — same API as Podio Lite. */
 (function (App) {
   'use strict';
 
   var toastTimer = null;
   var pendingUndo = null;
 
-  function toast(message) {
-    showToast(message, false);
-  }
-
-  function undoableToast(message, undoFn) {
-    pendingUndo = undoFn;
-    showToast(message, true);
-  }
+  function toast(message) { showToast(message, false); }
+  function undoableToast(message, undoFn) { pendingUndo = undoFn; showToast(message, true); }
 
   function showToast(message, withUndo) {
     var el = document.getElementById('toast');
-    el.innerHTML =
-      App.core.esc(message) + (withUndo ? ' <button class="toast-btn" data-action="undo">Undo</button>' : '');
+    el.innerHTML = App.core.esc(message) +
+      (withUndo ? ' <button class="toast-btn" data-action="undo">Undo</button>' : '');
     el.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
@@ -49,14 +43,8 @@
     backdrop.setAttribute('aria-hidden', 'true');
     document.getElementById('modal').innerHTML = '';
     document.body.style.overflow = '';
-    App.modals.reset();
+    if (App.modals) App.modals.reset();
   }
 
-  App.ui = {
-    toast: toast,
-    undoableToast: undoableToast,
-    runUndo: runUndo,
-    openModal: openModal,
-    closeModal: closeModal
-  };
+  App.ui = { toast: toast, undoableToast: undoableToast, runUndo: runUndo, openModal: openModal, closeModal: closeModal };
 })(window.App);
