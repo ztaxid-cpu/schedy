@@ -1597,11 +1597,125 @@ closeModal: () => this.setState({ modal: null })
 </style></head><body><main class="card"><h1>Create your account</h1><p>Set up your username and save the recovery code shown after registration.</p><form id="reg"><label for="n">Full name</label><input id="n" name="fullName" autocomplete="name" required minlength="2"><label for="u">Username</label><input id="u" name="username" autocomplete="username" required minlength="3"><label for="p">Password</label><input id="p" name="password" type="password" autocomplete="new-password" required><label for="pc">Confirm password</label><input id="pc" name="passwordConfirm" type="password" autocomplete="new-password" required><div class="err" id="err" role="status"></div><button class="go" type="submit">Create account</button></form><button class="back" id="login" type="button">I already have an account</button></main><script>
 const form=document.getElementById('reg');form.addEventListener('submit',e=>{e.preventDefault();parent.postMessage({schedyAuth:'register',fullName:form.fullName.value.trim(),username:form.username.value.trim(),password:form.password.value,passwordConfirm:form.passwordConfirm.value},'*')});document.getElementById('login').onclick=()=>parent.postMessage('schedy-login','*');addEventListener('message',e=>{if(e.data&&e.data.schedyAuthError)document.getElementById('err').textContent=e.data.schedyAuthError});
 @@ES@@></body></html></script>
-<script type="text/plain" id="login-src"><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in</title><style>
-*{box-sizing:border-box}body{margin:0;background:transparent;color:#000;font:16px "Space Grotesk",Arial,sans-serif}.card{max-width:430px;margin:24px auto;padding:30px;background:#fff;border-radius:24px;color:#000}h1{font-size:34px;margin:0 0 8px}p{color:#555;line-height:1.45}label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}input{width:100%;height:48px;border:2px solid #222;border-radius:12px;background:#f2f2f2;padding:0 13px;font:inherit;color:#000}button{border:0;border-radius:12px;padding:14px 18px;font:700 16px inherit;cursor:pointer}.go{width:100%;background:#ff1a1a;color:#000;margin-top:20px}.links{display:flex;justify-content:space-between;gap:12px;margin-top:16px}.links button{padding:4px 0;background:none;text-decoration:underline;font-size:14px}.err{min-height:22px;color:#b00020;font-size:13px;margin-top:10px}.hint{font-size:13px;color:#666}
-</style></head><body><main class="card"><h1>Welcome back</h1><p>Sign in to your Schedy workspace.</p><form id="login"><label for="u">Username</label><input id="u" name="username" autocomplete="username" required><label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required><div class="err" id="err" role="status"></div><button class="go" type="submit">Sign in</button></form><div class="links"><button type="button" id="recover">Forgot password?</button><button type="button" id="register">Create account</button></div><p class="hint">Use your Schedy username and password. No email or authenticator code is required.</p></main><script>
-const form=document.getElementById('login');form.addEventListener('submit',e=>{e.preventDefault();parent.postMessage({schedyAuth:'login',username:form.username.value.trim(),password:form.password.value},'*')});document.getElementById('register').onclick=()=>parent.postMessage('schedy-register','*');document.getElementById('recover').onclick=()=>parent.postMessage({schedyAuth:'recover'},'*');addEventListener('message',e=>{if(e.data&&e.data.schedyAuthError)document.getElementById('err').textContent=e.data.schedyAuthError});
-@@ES@@></body></html></script>
+<script type="text/plain" id="login-src"><!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in</title>
+@@RT@@
+
+
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0;background:transparent}
+input:focus,button:focus-visible{outline:3px solid #087BFF;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{transition:none !important}}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; padding: 40px 0; display: flex; flex-direction: column; justify-content: center; gap: 32px; background: transparent; color: #FFFFFF; font-family: 'Space Grotesk', Inter, sans-serif">
+<div style="padding: 0 24px; text-align: center">
+<h1 style="margin: 0 0 8px; font-size: 40px; font-weight: 700">Welcome back</h1>
+<p style="margin: 0; color: #A6A6A6">Step {{stepNum}} of 4</p>
+</div>
+<div style="position: relative; height: 420px; overflow: hidden">
+<div style="position: absolute; top: 0; left: 50%; display: flex; gap: 12px; transition: transform 0.6s cubic-bezier(0.7, 0, 0.2, 1); transform: translateX({{offset}}px)">
+<sc-for list="{{tiles}}" as="item" hint-placeholder-count="7">
+<div style="flex: none; box-sizing: border-box; height: 420px; width: {{item.w}}px; padding: 24px; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; transition: width 0.6s cubic-bezier(0.7, 0, 0.2, 1); background: #FFFFFF; color: #000000">
+<sc-if value="{{ item.active }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px; height: 100%; min-width: 270px">
+<div style="font-size: 14px; font-weight: 700; color: {{item.color}}">{{item.num}} / 04</div>
+<h2 style="margin: 0; font-size: 34px; line-height: 1.05; font-weight: 700; color: {{item.color}}">{{item.title}}</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.4">{{item.sub}}</p>
+<sc-if value="{{ item.hasInput }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="f-{{item.id}}" style="font-size: 14px; font-weight: 500">{{item.label}}</label>
+<input id="f-{{item.id}}" type="{{item.type}}" placeholder="{{item.ph}}" oninput="{{ item.onInput }}" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 2px solid #000000; background: #F2F2F2; color: #000000; font: inherit">
+</div>
+</sc-if>
+<sc-if value="{{ item.hasCheck }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 10px">
+<input id="c-{{item.id}}" type="checkbox" style="width: 22px; height: 22px; margin: 0; accent-color: #000000">
+<label for="c-{{item.id}}" style="font-size: 16px; font-weight: 500">Trust this device for 30 days</label>
+</div>
+</sc-if>
+<sc-if value="{{ item.hasLink }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ item.onForgot }}" style="align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 500; color: #000000; text-decoration: underline; cursor: pointer">Forgot password?</button>
+</sc-if>
+<div style="margin-top: auto; display: flex; align-items: center; gap: 12px">
+<button onClick="{{ item.next }}" style="flex: 1; height: 52px; border: 0; border-radius: 14px; background: {{item.color}}; color: {{item.fg}}; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer">{{item.cta}}</button>
+<sc-if value="{{ item.canBack }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ item.back }}" style="height: 52px; padding: 0 12px; border: 0; background: transparent; color: #000000; font: inherit; font-weight: 500; text-decoration: underline; cursor: pointer">Back</button>
+</sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ item.idle }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 20px; height: 100%">
+<div style="font-size: 22px; font-weight: 700; height: 28px; display: flex; align-items: center; color: {{item.color}}">
+<sc-if value="{{ item.done }}" hint-placeholder-val="{{ false }}">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="Done" role="img"><path d="M4 12.5l5 5L20 6.5"></path></svg>
+</sc-if>
+<sc-if value="{{ item.todo }}" hint-placeholder-val="{{ true }}"><span>{{item.num}}</span></sc-if>
+</div>
+<div style="writing-mode: vertical-rl; font-size: 20px; font-weight: 700; white-space: nowrap; color: {{item.color}}">{{item.title}}</div>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { step: 0 };
+this.vals = {};
+window.addEventListener('message', (e) => {
+if (e.data && e.data.schedy === 'ok' && this.__host) this.setState({ step: 3 });
+});
+}
+renderVals() {
+const IN = 88, ACT = 320, GAP = 12;
+const s = this.state.step;
+const defs = [
+['#FF1010', '#000000', 'Welcome back', 'Good to see you again. Let us get you signed in.', null, null, null, 'Continue'],
+['#FF8500', '#000000', 'Your username', 'Enter the username you registered with.', 'Username', 'text', 'ada.lovelace', 'Done'],
+['#FFD600', '#000000', 'Password', 'Type your password to continue.', 'Password', 'password', 'Enter your password', 'Sign in'],
+['#B000F5', '#FFFFFF', 'You are in', 'Signed in successfully. Taking you to your workspace.', null, null, null, 'Open my workspace']
+];
+const tiles = defs.map((d, i) => ({
+id: 't' + i,
+num: String(i + 1).padStart(2, '0'),
+color: d[0], fg: d[1], btnFg: d[1] === '#000000' ? '#FFFFFF' : '#000000',
+title: d[2], sub: d[3], label: d[4], type: d[5] || 'text', ph: d[6] || '', cta: d[7],
+hasInput: !!d[4], hasCheck: false, hasLink: i === 2, onForgot: () => { try { parent.postMessage('schedy-forgot', '*'); } catch (e) {} },
+onInput: (e) => { this.vals[i] = e.target.value; },
+active: i === s, idle: i !== s, done: i < s, todo: i > s,
+canBack: i === s && i > 0,
+w: i === s ? ACT : IN,
+next: () => {
+if (i === 2) {
+parent.postMessage({ schedyAuth: 'login', username: this.vals[1] || '', password: this.vals[2] || '' }, '*');
+return;
+}
+if (i === 3) { try { parent.postMessage('schedy-enter', '*'); } catch (e) {} return; }
+this.setState({ step: i + 1 });
+},
+back: () => this.setState({ step: Math.max(0, i - 1) })
+}));
+return { tiles, stepNum: s + 1, offset: -(s * (IN + GAP) + ACT / 2) };
+}
+}
+@@ES@@>
+</body>
+</html>
+</script>
 <script type="text/plain" id="avs-src"><!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -4966,8 +5080,10 @@ if(D.body)boot();else D.addEventListener("DOMContentLoaded",boot);
     if(e.source!==reg.contentWindow&&e.source!==log.contentWindow)return;
     const frame=e.source===reg.contentWindow?reg:log;
     try{
-      if(e.data.schedyAuth==='login')await A.auth.signIn(e.data.username,e.data.password);
-      else if(e.data.schedyAuth==='register'){
+      if(e.data.schedyAuth==='login'){
+        await A.auth.signIn(e.data.username,e.data.password);
+        reply(frame,{schedy:'ok'});
+      }else if(e.data.schedyAuth==='register'){
         const out=await A.auth.register({fullName:e.data.fullName,username:e.data.username,password:e.data.password,passwordConfirm:e.data.passwordConfirm});
         if(out.recoveryCode)alert('SAVE YOUR SCHEDY RECOVERY CODE NOW. It is shown only once:\n\n'+out.recoveryCode+'\n\nStore it somewhere safe.');
       }else if(e.data.schedyAuth==='recover'){
