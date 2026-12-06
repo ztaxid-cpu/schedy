@@ -79,7 +79,7 @@ reset. Passwords and recovery codes are not stored in browser localStorage.
 Each signed-in account has a private workspace row in Supabase. The app keeps a
 local working copy and syncs changes to that user's row, protected by row-level
 security. Configure the public Supabase URL and publishable key with
-`node scripts/configure.mjs`; keep `.env.local` and the service-role key private.
+`node scripts/configure.mjs`; keep all backend secret keys private.
 
 Full setup, operations and the security checklist: **[docs/AUTH.md](docs/AUTH.md)**.
 

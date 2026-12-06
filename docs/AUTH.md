@@ -4,8 +4,8 @@ Podio Lite signs people in with **username + password only**. No email address i
 collected, required or verified. Supabase provides the database, password hashing
 and row-level security; five small Edge Functions handle everything privileged.
 
-Nothing here runs in the browser except the Supabase client and the calls to those
-functions. `service_role` exists only inside the functions.
+Nothing here runs in the browser except the Supabase client and calls to those
+functions. The `schedy_backend` secret API key is used only inside Edge Functions.
 
 ## Why a synthetic identifier
 
@@ -78,7 +78,7 @@ Rate limits (fixed windows, per username and per IP):
 ### 1. Create the project
 
 Create a project at [supabase.com](https://supabase.com) (Free tier is fine for
-~80 people). Copy **Project URL** and the **anon / publishable** key from
+~80 people). Copy **Project URL** and the **publishable** key from
 *Project Settings → API*.
 
 ### 2. Create the schema
@@ -97,26 +97,28 @@ Both migrations are safe to re-run.
 *Authentication → Sign In / Providers → Email*: keep the provider enabled (the
 internal identifiers use it) and make sure **Allow new users to sign up** is
 **off**. Accounts are created only by `auth-register` with the service role;
-otherwise anyone with the anon key could create users and skip the username rules.
+otherwise anyone with the publishable key could create users and skip the username rules.
 
 ### 4. Local secrets
 
 ```powershell
 Copy-Item .env.example .env.local
-# Edit .env.local and fill in all four values.
+# Edit .env.local and fill in the Project URL and publishable key.
 ```
 
-Keep `.env.local` on your computer only. Do not upload it to GitHub. The
-`SUPABASE_SERVICE_ROLE_KEY` is secret and must never be placed in frontend code.
+Keep `.env.local` on your computer. It contains only the project URL and
+publishable key; never put a service-role or secret API key in it.
 
-`.env.local` is git-ignored. The service_role key is only ever read by the
-Supabase CLI in the next step — it never reaches the site.
+Supabase provides the named `schedy_backend` key to Edge Functions through
+`SUPABASE_SECRET_KEYS`. The shared helper prefers this key and temporarily falls
+back to the legacy runtime key during migration.
+
 
 ### 5. Deploy the functions and their secrets
 
 ```powershell
 npx supabase login
-npx supabase secrets set --env-file .env.local --project-ref YOUR_PROJECT_REF
+npx supabase secrets set --project-ref YOUR_PROJECT_REF ALLOWED_ORIGINS=https://YOUR_SITE_ORIGIN
 npx supabase functions deploy --project-ref YOUR_PROJECT_REF
 ```
 
@@ -132,7 +134,7 @@ node scripts/configure.mjs
 
 This writes the public Project URL and publishable key into both `index.html`
 (the live Schedy page) and `src/supabase-config.js`. Only these public values are
-embedded in the site; the service-role key stays in Supabase secrets.
+embedded in the site; the `schedy_backend` key stays on the server.
 
 Commit `src/supabase-config.js` — it holds public values only. With an empty config
 the app runs in local-only mode (no accounts), which is what a fresh clone does
